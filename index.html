@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI任务闯关：提示工程与原理</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <aside class="panel status-panel" aria-label="游戏状态">
+      <div class="brand">
+        <div class="brand-mark">AI</div>
+        <div>
+          <h1>AI任务闯关</h1>
+          <p>提示工程与原理</p>
+        </div>
+      </div>
+
+      <section class="score-box">
+        <span>当前得分</span>
+        <strong id="score">0</strong>
+      </section>
+
+      <section>
+        <div class="meter-label">
+          <span>能量进度</span>
+          <span id="progressText">0 / 28</span>
+        </div>
+        <div class="meter" aria-hidden="true">
+          <div id="progressBar"></div>
+        </div>
+      </section>
+
+      <nav class="level-list" id="levelList" aria-label="关卡列表"></nav>
+
+      <section class="classroom-tools">
+        <label class="switch-row">
+          <input id="shuffleToggle" type="checkbox">
+          <span>随机选项</span>
+        </label>
+        <button class="ghost-button compact" id="teacherButton" type="button">教师模式</button>
+      </section>
+
+      <button class="ghost-button" id="restartButton" type="button">重新开始</button>
+    </aside>
+
+    <section class="panel game-panel">
+      <div class="quest-map" id="questMap" aria-label="闯关地图"></div>
+
+      <div class="mission-top">
+        <div>
+          <p class="eyebrow" id="levelName">第1关</p>
+          <h2 id="questionTitle">准备进入AI任务控制台</h2>
+        </div>
+        <div class="mission-tags">
+          <div class="pill" id="difficultyTag">基础</div>
+          <div class="pill" id="questionType">单选</div>
+        </div>
+      </div>
+
+      <div class="mission-card">
+        <p class="question-text" id="questionText"></p>
+        <div class="scenario" id="scenario" hidden></div>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback" hidden></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary-button" id="submitButton" type="button">提交答案</button>
+        <button class="secondary-button" id="nextButton" type="button" hidden>下一题</button>
+      </div>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel" hidden>
+      <p class="eyebrow">通关报告</p>
+      <h2 id="resultTitle">AI入门者</h2>
+      <p id="resultSummary"></p>
+      <div class="result-grid">
+        <div>
+          <span>最终得分</span>
+          <strong id="finalScore">0</strong>
+        </div>
+        <div>
+          <span>正确题数</span>
+          <strong id="finalCorrect">0</strong>
+        </div>
+        <div>
+          <span>建议复盘</span>
+          <strong id="reviewFocus">提示词</strong>
+        </div>
+      </div>
+      <div class="review-box">
+        <h3>教师复盘问题</h3>
+        <ol>
+          <li>今天哪一道题最容易让你误信AI？为什么？</li>
+          <li>一个好提示词至少应该包含哪些信息？</li>
+          <li>以后用AI写代码或查资料时，你会怎样验证结果？</li>
+        </ol>
+      </div>
+      <div class="review-box">
+        <h3>成就徽章</h3>
+        <div class="badge-list" id="badgeList"></div>
+      </div>
+      <div class="review-box">
+        <h3>学习报告</h3>
+        <textarea class="report-box" id="learningReport" readonly></textarea>
+        <div class="actions compact-actions">
+          <button class="secondary-button" id="copyReportButton" type="button">复制报告</button>
+          <span class="copy-status" id="copyStatus"></span>
+        </div>
+      </div>
+      <div class="review-box" id="mistakeReview">
+        <h3>错题回顾</h3>
+        <div id="mistakeList"></div>
+      </div>
+      <button class="primary-button" id="playAgainButton" type="button">再闯一次</button>
+    </section>
+
+    <section class="panel teacher-panel" id="teacherPanel" hidden>
+      <div class="teacher-head">
+        <div>
+          <p class="eyebrow">V3 教师模式</p>
+          <h2>课堂讲评台</h2>
+        </div>
+        <button class="ghost-button compact" id="closeTeacherButton" type="button">关闭</button>
+      </div>
+      <div class="teacher-grid">
+        <div class="review-box">
+          <h3>教学目标</h3>
+          <ul>
+            <li>能区分AI、搜索引擎、传统程序和生成式AI。</li>
+            <li>能写出包含角色、任务、背景、限制和格式的提示词。</li>
+            <li>能说明训练数据、模型推理和概率生成带来的不确定性。</li>
+            <li>能识别幻觉、隐私、版权和过度依赖风险。</li>
+          </ul>
+        </div>
+        <div class="review-box">
+          <h3>讲评话术</h3>
+          <ul>
+            <li>AI回答像真的，不代表它就是真的。</li>
+            <li>提示词越像任务单，AI越容易给出可检查的结果。</li>
+            <li>计算机专业使用AI写代码，一定要运行、调试、解释。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="review-box">
+        <h3>答案速查</h3>
+        <div class="answer-list" id="answerList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const levels = [
+      { name: "第1关 AI是什么", short: "AI是什么" },
+      { name: "第2关 提示词改造站", short: "提示词" },
+      { name: "第3关 AI原理补给站", short: "AI原理" },
+      { name: "第4关 AI安全判断", short: "安全判断" }
+    ];
+
+    const questions = [
+      {
+        level: 0,
+        type: "单选",
+        title: "识别生成式AI",
+        text: "下面哪一项最像“生成式AI”的能力？",
+        options: ["计算器算出 56 × 78", "根据提示写一段活动通知", "文件夹按名称排序", "网页浏览器打开网址"],
+        answer: 1,
+        explain: "生成式AI会根据提示生成文本、图片、代码等新内容，但生成结果仍需要检查。"
+      },
+      {
+        level: 0,
+        type: "单选",
+        title: "AI和搜索引擎",
+        text: "用AI问“中职生怎样学好Python”和用搜索引擎查资料，最大区别更接近哪一项？",
+        options: ["AI一定比搜索引擎准确", "搜索引擎不会给出网页", "AI会组织生成回答，搜索引擎主要返回链接和网页", "AI不需要任何资料就能保证正确"],
+        answer: 2,
+        explain: "AI可以整理和生成回答，但并不保证完全正确；重要信息仍应查证来源。"
+      },
+      {
+        level: 0,
+        type: "判断",
+        title: "AI是不是万能答案机",
+        text: "“AI回答得很流畅，所以内容一定是真的。”这个说法正确吗？",
+        options: ["正确", "错误"],
+        answer: 1,
+        explain: "流畅不等于真实。AI可能把不确定内容说得很像真的，这叫“幻觉”。"
+      },
+      {
+        level: 0,
+        type: "单选",
+        title: "程序与AI",
+        text: "传统程序和AI模型的区别，下面哪句更准确？",
+        options: ["传统程序完全没有规则", "AI模型通常从大量数据中学习规律，再根据输入给出输出", "AI模型永远不会出错", "传统程序不能处理任何数据"],
+        answer: 1,
+        explain: "很多AI模型通过数据学习模式，而不是只靠程序员写死每一条规则。"
+      },
+      {
+        level: 0,
+        type: "情境",
+        title: "计算机专业怎么用AI",
+        text: "你在学习循环语句时看不懂代码，最合适的AI使用方式是？",
+        options: ["让AI直接替你完成所有作业", "把代码发给AI，让它逐行解释，并自己运行验证", "只看AI答案，不打开编译器", "让AI编一个看起来更复杂的程序"],
+        answer: 1,
+        explain: "AI适合作为学习助手；计算机专业学生仍要自己运行、修改和理解代码。"
+      },
+      {
+        level: 0,
+        type: "单选",
+        title: "AI应用分类",
+        text: "下面哪一个例子更接近“识别类AI”？",
+        options: ["根据照片判断是否有安全帽", "把文件复制到U盘", "计算两个数的和", "手动给文档改名"],
+        answer: 0,
+        explain: "识别类AI常用于图像、语音、文字分类，例如识别安全帽、车牌或垃圾类别。"
+      },
+      {
+        level: 0,
+        type: "判断",
+        title: "AI也有边界",
+        text: "AI适合辅助学习和处理信息，但不能替代人的责任判断。",
+        options: ["正确", "错误"],
+        answer: 0,
+        explain: "AI可以提供建议，最终是否采用、如何验证、是否合规，仍需要人来负责。"
+      },
+      {
+        level: 1,
+        type: "单选",
+        title: "改造模糊提示词",
+        text: "要让AI帮你规划Python复习，哪个提示词更好？",
+        scenario: "任务：两周后要参加Python基础测试，内容包括变量、条件、循环、函数。",
+        options: [
+          "帮我学Python。",
+          "你是中职计算机老师，请给我制定14天Python复习计划，覆盖变量、条件、循环、函数。每天列出学习任务、练习题和自测标准，用表格输出。",
+          "Python很难，怎么办？",
+          "写点Python内容。"
+        ],
+        answer: 1,
+        explain: "好提示词会说明角色、目标、背景、范围、输出格式和评价标准。"
+      },
+      {
+        level: 1,
+        type: "排序",
+        title: "提示词结构排序",
+        text: "把一个清晰提示词的组成顺序排出来。",
+        options: ["角色", "任务目标", "背景资料", "限制条件", "输出格式"],
+        answer: [0, 1, 2, 3, 4],
+        explain: "常用结构是先说明角色和目标，再补充背景、限制，最后规定输出格式。"
+      },
+      {
+        level: 1,
+        type: "单选",
+        title: "让AI输出更可用",
+        text: "想让AI回答更方便检查，最好加上哪一类要求？",
+        options: ["回答越长越好", "用表格列出步骤、依据和注意事项", "不要分段", "必须使用很专业的词"],
+        answer: 1,
+        explain: "规定结构能让回答更清晰，也更方便你发现遗漏和错误。"
+      },
+      {
+        level: 1,
+        type: "情境",
+        title: "代码提示词升级",
+        text: "下面哪个提示词更适合让AI帮助学习冒泡排序？",
+        options: [
+          "帮我写代码。",
+          "用Python写一个含注释的冒泡排序示例，并用中职生能懂的话解释每一轮比较和交换，最后给出3个练习题。",
+          "排序。",
+          "写一个高级算法，越复杂越好。"
+        ],
+        answer: 1,
+        explain: "学习型提示词要说清语言、代码要求、解释对象和练习目标。"
+      },
+      {
+        level: 1,
+        type: "判断",
+        title: "一次问完就够了吗",
+        text: "如果AI第一次回答不理想，继续追问、补充限制、要求改写，是正常的提示词迭代。",
+        options: ["正确", "错误"],
+        answer: 0,
+        explain: "提示工程不是一次性魔法。追问和修改要求能逐步提高输出质量。"
+      },
+      {
+        level: 1,
+        type: "单选",
+        title: "增加限制条件",
+        text: "你想让AI解释“函数”，哪句话最能减少跑题？",
+        options: ["讲讲函数。", "用不超过200字解释Python函数，面向中职新生，必须包含一个简单代码例子。", "函数很重要吗？", "写得越多越好。"],
+        answer: 1,
+        explain: "限制字数、对象、语言和必须包含的内容，可以让AI输出更贴近任务。"
+      },
+      {
+        level: 1,
+        type: "情境",
+        title: "要求AI自检",
+        text: "让AI帮你生成学习计划时，哪一句补充要求更有助于发现问题？",
+        options: ["不要解释。", "最后列出可能不适合我的地方，并给出我需要补充的信息。", "只输出一句话。", "把所有内容都写成英文。"],
+        answer: 1,
+        explain: "让AI说明不确定点和需要补充的信息，有助于继续追问和调整方案。"
+      },
+      {
+        level: 2,
+        type: "单选",
+        title: "训练数据影响回答",
+        text: "“模型训练数据会影响AI回答”是什么意思？",
+        options: ["AI只会背诵一篇文章", "模型学到的知识、表达习惯和偏差会受到训练材料影响", "训练数据越少越聪明", "训练后模型就不需要任何输入"],
+        answer: 1,
+        explain: "模型从数据中学习规律，所以数据质量、范围和偏差都会影响输出。"
+      },
+      {
+        level: 2,
+        type: "单选",
+        title: "模型推理",
+        text: "当你输入提示词后，大语言模型更像是在做什么？",
+        options: ["从数据库复制唯一答案", "根据上下文预测并生成接下来合适的内容", "打开浏览器自动查百度", "读取你的电脑所有文件"],
+        answer: 1,
+        explain: "大语言模型会根据上下文生成可能合适的内容，因此可能正确，也可能出错。"
+      },
+      {
+        level: 2,
+        type: "判断",
+        title: "理解与生成",
+        text: "生成式AI能输出像人写的文字，因此它和人一样真正理解了全部内容。",
+        options: ["正确", "错误"],
+        answer: 1,
+        explain: "AI能生成看似合理的内容，但它的“理解”和人的经验、责任判断不同。"
+      },
+      {
+        level: 2,
+        type: "排序",
+        title: "AI工作流程",
+        text: "把一次使用AI完成学习任务的大致流程排出来。",
+        options: ["提出清晰任务", "AI生成回答", "检查事实和代码运行结果", "根据问题继续追问", "整理成自己的笔记"],
+        answer: [0, 1, 2, 3, 4],
+        explain: "先提问，再生成，再验证和追问，最后吸收成自己的知识。"
+      },
+      {
+        level: 2,
+        type: "单选",
+        title: "概率生成的风险",
+        text: "因为AI常根据概率生成内容，所以我们使用它时最应该注意什么？",
+        options: ["所有回答都不用看", "重要结论要核对来源或亲自验证", "只要句子通顺就能交作业", "AI永远不能用于学习"],
+        answer: 1,
+        explain: "概率生成带来灵活性，也带来不确定性；关键内容要验证。"
+      },
+      {
+        level: 2,
+        type: "单选",
+        title: "数据偏差",
+        text: "如果训练数据里某类样本很少，AI可能出现什么问题？",
+        options: ["一定会更公平", "对这类情况判断不稳定或不准确", "完全不需要测试", "自动知道所有真实情况"],
+        answer: 1,
+        explain: "数据不均衡会影响模型表现，所以AI系统需要测试、评估和持续改进。"
+      },
+      {
+        level: 2,
+        type: "判断",
+        title: "模型不是实时全知",
+        text: "没有联网或工具支持时，AI不一定知道最新发生的事情。",
+        options: ["正确", "错误"],
+        answer: 0,
+        explain: "模型知识可能有时间范围。涉及最新信息时，要查看可靠来源。"
+      },
+      {
+        level: 3,
+        type: "情境",
+        title: "隐私保护",
+        text: "同学让你把他的身份证照片发给AI，帮忙提取信息。你应该怎么做？",
+        options: ["直接上传，越快越好", "先确认授权和用途，能不用真实敏感信息就不用，必要时打码", "发到多个AI平台比较准确率", "让AI顺便保存一份"],
+        answer: 1,
+        explain: "身份证、手机号、家庭住址等属于敏感信息，使用AI前要考虑授权、脱敏和必要性。"
+      },
+      {
+        level: 3,
+        type: "单选",
+        title: "发现AI幻觉",
+        text: "AI给出一个你没听过的“权威数据”，最稳妥的做法是？",
+        options: ["直接引用", "让AI把数字变大一点", "查找可靠来源，确认数据出处和日期", "删掉单位"],
+        answer: 2,
+        explain: "涉及数据、法律、医学、升学等重要信息，必须核对来源和日期。"
+      },
+      {
+        level: 3,
+        type: "判断",
+        title: "作业与责任",
+        text: "使用AI辅助完成作业时，自己仍然要理解内容，并对提交结果负责。",
+        options: ["正确", "错误"],
+        answer: 0,
+        explain: "AI可以辅助，但学习成果和提交内容仍由使用者负责。"
+      },
+      {
+        level: 3,
+        type: "单选",
+        title: "版权与引用",
+        text: "AI生成了一段资料介绍，你准备用在班级海报上，比较好的做法是？",
+        options: ["不检查，直接署名自己", "核对事实，必要时标注资料来源，并避免照搬受版权保护的内容", "把所有来源都删掉", "故意改错几个字"],
+        answer: 1,
+        explain: "公开使用内容时要注意事实、来源和版权，不能把AI输出当成无责任素材。"
+      },
+      {
+        level: 3,
+        type: "情境",
+        title: "不过度依赖",
+        text: "AI帮你生成了一段Python代码，但运行时报错。下一步最适合？",
+        options: ["直接说电脑坏了", "复制错误信息给AI，同时自己阅读报错位置并尝试修改", "连续粘贴十次同样提示", "不运行就提交"],
+        answer: 1,
+        explain: "把AI建议和自己的调试能力结合起来，才是计算机专业学生更可靠的用法。"
+      },
+      {
+        level: 3,
+        type: "单选",
+        title: "账号安全",
+        text: "使用AI工具时，下面哪种做法更安全？",
+        options: ["把账号密码发给AI帮我登录", "不要输入密码、验证码、密钥等敏感信息", "让AI保存我的验证码", "把全班账号整理后上传"],
+        answer: 1,
+        explain: "密码、验证码、API密钥等信息不能发给AI或陌生网站。"
+      },
+      {
+        level: 3,
+        type: "判断",
+        title: "引用要核查",
+        text: "AI给出的书名、论文、网址或作者信息，也可能是编造的，需要核查。",
+        options: ["正确", "错误"],
+        answer: 0,
+        explain: "AI可能生成不存在的引用。正式作业和公开材料要检查来源是否真实。"
+      }
+    ];
+
+    const state = {
+      index: 0,
+      score: 0,
+      correct: 0,
+      selected: null,
+      order: [],
+      optionMap: [],
+      answered: false,
+      misses: [0, 0, 0, 0],
+      mistakes: [],
+      shuffleOptions: false
+    };
+
+    const els = {
+      score: document.getElementById("score"),
+      progressText: document.getElementById("progressText"),
+      progressBar: document.getElementById("progressBar"),
+      levelList: document.getElementById("levelList"),
+      questMap: document.getElementById("questMap"),
+      levelName: document.getElementById("levelName"),
+      questionType: document.getElementById("questionType"),
+      difficultyTag: document.getElementById("difficultyTag"),
+      questionTitle: document.getElementById("questionTitle"),
+      questionText: document.getElementById("questionText"),
+      scenario: document.getElementById("scenario"),
+      options: document.getElementById("options"),
+      feedback: document.getElementById("feedback"),
+      submitButton: document.getElementById("submitButton"),
+      nextButton: document.getElementById("nextButton"),
+      restartButton: document.getElementById("restartButton"),
+      shuffleToggle: document.getElementById("shuffleToggle"),
+      teacherButton: document.getElementById("teacherButton"),
+      teacherPanel: document.getElementById("teacherPanel"),
+      closeTeacherButton: document.getElementById("closeTeacherButton"),
+      answerList: document.getElementById("answerList"),
+      resultPanel: document.getElementById("resultPanel"),
+      finalScore: document.getElementById("finalScore"),
+      finalCorrect: document.getElementById("finalCorrect"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultSummary: document.getElementById("resultSummary"),
+      reviewFocus: document.getElementById("reviewFocus"),
+      mistakeReview: document.getElementById("mistakeReview"),
+      mistakeList: document.getElementById("mistakeList"),
+      badgeList: document.getElementById("badgeList"),
+      learningReport: document.getElementById("learningReport"),
+      copyReportButton: document.getElementById("copyReportButton"),
+      copyStatus: document.getElementById("copyStatus"),
+      playAgainButton: document.getElementById("playAgainButton")
+    };
+
+    const reviewTips = [
+      "复盘AI和传统程序、搜索引擎的区别。",
+      "复盘提示词里的角色、任务、背景、限制和输出格式。",
+      "复盘训练数据、模型推理和概率生成。",
+      "复盘隐私、幻觉、版权和使用责任。"
+    ];
+
+    const badgeRules = [
+      { name: "零错通关", check: () => state.correct === questions.length },
+      { name: "提示词改造师", check: () => levelCorrect(1) >= 6 },
+      { name: "原理探索者", check: () => levelCorrect(2) >= 6 },
+      { name: "AI安全守门员", check: () => levelCorrect(3) >= 6 },
+      { name: "稳定闯关者", check: () => state.correct >= 20 }
+    ];
+
+    function initLevels() {
+      els.levelList.innerHTML = "";
+      els.questMap.innerHTML = "";
+      levels.forEach((level, index) => {
+        const item = document.createElement("div");
+        item.className = "level-item";
+        item.innerHTML = `<span>${index + 1}</span><strong>${level.short}</strong>`;
+        els.levelList.appendChild(item);
+
+        const mapItem = document.createElement("div");
+        mapItem.className = "map-node";
+        mapItem.innerHTML = `<span>${index + 1}</span><strong>${level.short}</strong>`;
+        els.questMap.appendChild(mapItem);
+      });
+    }
+
+    function render() {
+      const q = questions[state.index];
+      state.selected = null;
+      state.order = [];
+      state.optionMap = [];
+      state.answered = false;
+
+      document.body.classList.remove("finished");
+      document.body.classList.remove("teacher-open");
+      els.resultPanel.hidden = true;
+      els.teacherPanel.hidden = true;
+      els.levelName.textContent = q ? levels[q.level].name : "通关完成";
+      els.questionType.textContent = q ? q.type : "";
+      els.difficultyTag.textContent = q ? getDifficulty(q) : "";
+      els.questionTitle.textContent = q ? q.title : "";
+      els.questionText.textContent = q ? q.text : "";
+      els.scenario.hidden = !q?.scenario;
+      els.scenario.textContent = q?.scenario || "";
+      els.feedback.hidden = true;
+      els.feedback.className = "feedback";
+      els.feedback.textContent = "";
+      els.submitButton.hidden = false;
+      els.submitButton.disabled = false;
+      els.nextButton.hidden = true;
+
+      updateStatus();
+      renderOptions(q);
+    }
+
+    function renderOptions(q) {
+      els.options.innerHTML = "";
+      state.optionMap = q.options.map((_, index) => index);
+      if (state.shuffleOptions && q.type !== "排序") {
+        state.optionMap = shuffle(state.optionMap);
+      }
+
+      state.optionMap.forEach((originalIndex) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = q.type === "排序" ? "option sort-option" : "option";
+        button.textContent = q.options[originalIndex];
+        button.addEventListener("click", () => selectOption(originalIndex, button, q));
+        els.options.appendChild(button);
+      });
+    }
+
+    function shuffle(items) {
+      const next = [...items];
+      for (let index = next.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
+      }
+      return next;
+    }
+
+    function selectOption(index, button, q) {
+      if (state.answered) return;
+
+      if (q.type === "排序") {
+        if (state.order.includes(index)) {
+          state.order = state.order.filter((item) => item !== index);
+          button.removeAttribute("data-order");
+          button.classList.remove("selected");
+        } else {
+          state.order.push(index);
+          button.dataset.order = state.order.length;
+          button.classList.add("selected");
+        }
+        return;
+      }
+
+      state.selected = index;
+      [...els.options.children].forEach((item) => item.classList.remove("selected"));
+      button.classList.add("selected");
+    }
+
+    function submitAnswer() {
+      const q = questions[state.index];
+      if (!q) return;
+
+      const hasAnswer = q.type === "排序" ? state.order.length === q.answer.length : state.selected !== null;
+      if (!hasAnswer) {
+        showFeedback(false, "先选择答案，再提交。排序题需要把所有项目点完。");
+        return;
+      }
+
+      const correct = q.type === "排序"
+        ? q.answer.every((value, index) => state.order[index] === value)
+        : state.selected === q.answer;
+
+      state.answered = true;
+      state.score += correct ? 5 : 0;
+      state.correct += correct ? 1 : 0;
+      state.misses[q.level] += correct ? 0 : 1;
+      if (!correct) {
+        state.mistakes.push(buildMistake(q));
+      }
+
+      markOptions(q, correct);
+      showFeedback(correct, q);
+      els.submitButton.hidden = true;
+      els.nextButton.hidden = false;
+      updateStatus();
+    }
+
+    function markOptions(q) {
+      [...els.options.children].forEach((button, index) => {
+        const originalIndex = state.optionMap[index];
+        button.disabled = true;
+        if (q.type === "排序") {
+          if (q.answer.includes(originalIndex)) button.classList.add("answer");
+          return;
+        }
+        if (originalIndex === q.answer) button.classList.add("answer");
+        if (originalIndex === state.selected && originalIndex !== q.answer) button.classList.add("wrong");
+      });
+    }
+
+    function showFeedback(correct, q) {
+      els.feedback.hidden = false;
+      els.feedback.className = `feedback ${correct ? "good" : "bad"}`;
+      els.feedback.innerHTML = `
+        <strong>${correct ? "回答正确" : "这题需要再想一步"}</strong>
+        <span>${q.explain}</span>
+        <em>${reviewTips[q.level]}</em>
+      `;
+    }
+
+    function buildMistake(q) {
+      return {
+        title: q.title,
+        level: levels[q.level].short,
+        selected: getSelectedText(q),
+        answer: getAnswerText(q),
+        explain: q.explain
+      };
+    }
+
+    function getSelectedText(q) {
+      if (q.type === "排序") {
+        return state.order.map((index) => q.options[index]).join(" → ");
+      }
+      return q.options[state.selected] || "未选择";
+    }
+
+    function getAnswerText(q) {
+      if (q.type === "排序") {
+        return q.answer.map((index) => q.options[index]).join(" → ");
+      }
+      return q.options[q.answer];
+    }
+
+    function nextQuestion() {
+      state.index += 1;
+      if (state.index >= questions.length) {
+        showResult();
+      } else {
+        render();
+      }
+    }
+
+    function updateStatus() {
+      const completed = Math.min(state.index + (state.answered ? 1 : 0), questions.length);
+      els.score.textContent = state.score;
+      els.progressText.textContent = `${completed} / ${questions.length}`;
+      els.progressBar.style.width = `${(completed / questions.length) * 100}%`;
+
+      const currentLevel = questions[state.index]?.level ?? levels.length - 1;
+      [...els.levelList.children].forEach((item, index) => {
+        item.classList.toggle("active", index === currentLevel);
+        item.classList.toggle("done", index < currentLevel);
+      });
+      [...els.questMap.children].forEach((item, index) => {
+        item.classList.toggle("active", index === currentLevel);
+        item.classList.toggle("done", isLevelComplete(index));
+      });
+    }
+
+    function getDifficulty(q) {
+      if (q.type === "排序" || q.level >= 2) return "进阶";
+      if (q.type === "情境") return "应用";
+      return "基础";
+    }
+
+    function isLevelComplete(levelIndex) {
+      const lastIndex = questions.map((q) => q.level).lastIndexOf(levelIndex);
+      return state.index > lastIndex || state.index >= questions.length;
+    }
+
+    function showResult() {
+      document.body.classList.add("finished");
+      els.submitButton.hidden = true;
+      els.nextButton.hidden = true;
+      els.resultPanel.hidden = false;
+      updateStatus();
+
+      const percent = state.correct / questions.length;
+      const title = percent >= 0.85 ? "AI任务工程师" : percent >= 0.6 ? "提示词学徒" : "AI入门者";
+      const weakest = state.misses.indexOf(Math.max(...state.misses));
+      const focus = levels[weakest].short;
+
+      els.resultTitle.textContent = title;
+      els.finalScore.textContent = `${state.score} / ${questions.length * 5}`;
+      els.finalCorrect.textContent = `${state.correct} / ${questions.length}`;
+      els.reviewFocus.textContent = focus;
+      els.resultSummary.textContent = `你完成了全部任务。下一步重点复盘“${focus}”，把AI当成学习助手，同时保留自己的判断和验证。`;
+      renderBadges();
+      renderLearningReport(title, focus);
+      renderMistakes();
+    }
+
+    function levelCorrect(levelIndex) {
+      const total = questions.filter((q) => q.level === levelIndex).length;
+      return total - state.misses[levelIndex];
+    }
+
+    function renderBadges() {
+      const earned = badgeRules.filter((badge) => badge.check());
+      const badges = earned.length > 0 ? earned : [{ name: "继续挑战者" }];
+      els.badgeList.innerHTML = badges.map((badge) => `
+        <div class="badge"><span>★</span>${badge.name}</div>
+      `).join("");
+    }
+
+    function renderLearningReport(title, focus) {
+      const wrongTitles = state.mistakes.length
+        ? state.mistakes.map((item) => `- ${item.title}：${item.explain}`).join("\n")
+        : "- 本次没有错题，可以尝试开启随机选项再挑战一次。";
+
+      els.learningReport.value = [
+        "AI任务闯关学习报告",
+        `称号：${title}`,
+        `得分：${state.score} / ${questions.length * 5}`,
+        `正确题数：${state.correct} / ${questions.length}`,
+        `重点复盘：${focus}`,
+        "",
+        "我的错题与建议：",
+        wrongTitles,
+        "",
+        "我的AI使用提醒：",
+        "使用AI时要把任务说清楚，重要信息要验证，代码要自己运行和调试。"
+      ].join("\n");
+    }
+
+    function renderMistakes() {
+      if (state.mistakes.length === 0) {
+        els.mistakeList.innerHTML = `<p class="empty-state">全部答对。可以请学生分享最有用的一条提示词技巧。</p>`;
+        return;
+      }
+
+      els.mistakeList.innerHTML = state.mistakes.map((item, index) => `
+        <article class="mistake-card">
+          <div class="mistake-title">${index + 1}. [${item.level}] ${item.title}</div>
+          <p><span>你的答案：</span>${item.selected}</p>
+          <p><span>正确答案：</span>${item.answer}</p>
+          <p><span>复盘提示：</span>${item.explain}</p>
+        </article>
+      `).join("");
+    }
+
+    function renderTeacherAnswers() {
+      els.answerList.innerHTML = questions.map((q, index) => `
+        <article class="answer-card">
+          <strong>${index + 1}. [${levels[q.level].short}] ${q.title}</strong>
+          <p>${q.text}</p>
+          <p><span>答案：</span>${getQuestionAnswerText(q)}</p>
+        </article>
+      `).join("");
+    }
+
+    function getQuestionAnswerText(q) {
+      if (q.type === "排序") {
+        return q.answer.map((index) => q.options[index]).join(" → ");
+      }
+      return q.options[q.answer];
+    }
+
+    function toggleTeacherPanel(show) {
+      els.teacherPanel.hidden = !show;
+      if (show) {
+        renderTeacherAnswers();
+        document.body.classList.add("teacher-open");
+      } else {
+        document.body.classList.remove("teacher-open");
+      }
+    }
+
+    function copyReport() {
+      els.learningReport.select();
+      document.execCommand("copy");
+      els.copyStatus.textContent = "已复制";
+      setTimeout(() => {
+        els.copyStatus.textContent = "";
+      }, 1600);
+    }
+
+    function restart() {
+      state.index = 0;
+      state.score = 0;
+      state.correct = 0;
+      state.selected = null;
+      state.order = [];
+      state.optionMap = [];
+      state.answered = false;
+      state.misses = [0, 0, 0, 0];
+      state.mistakes = [];
+      render();
+    }
+
+    els.submitButton.addEventListener("click", submitAnswer);
+    els.nextButton.addEventListener("click", nextQuestion);
+    els.restartButton.addEventListener("click", restart);
+    els.playAgainButton.addEventListener("click", restart);
+    els.copyReportButton.addEventListener("click", copyReport);
+    els.shuffleToggle.addEventListener("change", () => {
+      state.shuffleOptions = els.shuffleToggle.checked;
+      if (!state.answered) {
+        state.selected = null;
+        state.order = [];
+        renderOptions(questions[state.index]);
+      }
+    });
+    els.teacherButton.addEventListener("click", () => toggleTeacherPanel(true));
+    els.closeTeacherButton.addEventListener("click", () => toggleTeacherPanel(false));
+
+    initLevels();
+    render();
+  </script>
+</body>
+</html>
